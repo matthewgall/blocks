@@ -124,8 +124,8 @@ func (c *redisCache) ClearExpired(ctx context.Context) error {
 func (c *redisCache) ClearAll(ctx context.Context) error {
 	pattern := c.keyPrefix + ":*"
 	iter := c.client.Scan(ctx, 0, pattern, 0).Iterator()
-	for iter.Next(ctx) {
-		if err := c.client.Del(ctx, iter.Val()).Err(); err != nil {
+	for key := range iter.Vals(ctx) {
+		if err := c.client.Del(ctx, key).Err(); err != nil {
 			return fmt.Errorf("clearing redis cache: %w", err)
 		}
 	}

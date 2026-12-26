@@ -1,0 +1,20 @@
+# Multi-arch runtime image built by GoReleaser (see .goreleaser.yaml).
+# GoReleaser compiles the binary for every target platform and places it in
+# the build context under $TARGETPLATFORM/, so this Dockerfile runs no
+# commands and needs no QEMU emulation to build.
+FROM alpine:3.22 AS certs
+
+FROM scratch
+ARG TARGETPLATFORM
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY ${TARGETPLATFORM}/blocks /app/blocks
+COPY static /app/static
+COPY docker/data /app/data
+
+WORKDIR /app
+
+EXPOSE 8080
+
+ENV BLOCKS_ENV=production
+
+ENTRYPOINT ["/app/blocks"]

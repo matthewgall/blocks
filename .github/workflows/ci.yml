@@ -95,6 +95,20 @@ jobs:
 
     - name: Build Docker image
       run: docker build -t blocks:test .
+
+  goreleaser-check:
+    name: Validate GoReleaser config
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Run GoReleaser check
+      uses: goreleaser/goreleaser-action@v6
+      with:
+        version: "~> v2"
+        args: check
       
   security:
     name: Security Scan

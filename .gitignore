@@ -35,3 +35,4 @@ coverage.html
 # AI
 AGENTS.md
 PROMPT.md
+dist/

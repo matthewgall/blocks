@@ -265,9 +265,25 @@ Builds inject the current git tag, commit, and build date into the binary via `i
 
 ### Docker
 
+Pre-built multi-arch images are published to the GitHub Container Registry
+for `linux/amd64`, `arm64`, `arm/v6`, `arm/v7`, `386`, `ppc64le`, `riscv64`,
+and `s390x`:
+
+```bash
+docker run -d \
+  --name blocks \
+  -p 8080:8080 \
+  -v $(pwd)/data:/data \
+  -v $(pwd)/config.yaml:/app/config.yaml:ro \
+  ghcr.io/matthewgall/blocks:latest
+```
+
+To build the image locally instead:
+
 ```bash
 # Build image
 docker build -t blocks .
+```
 
 # Run container
 docker run -d \

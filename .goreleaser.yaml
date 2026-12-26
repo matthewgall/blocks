@@ -1,0 +1,148 @@
+version: 2
+
+project_name: blocks
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: blocks
+    main: ./cmd/blocks
+    binary: blocks
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/matthewgall/blocks/internal/version.Version={{.Version}} -X github.com/matthewgall/blocks/internal/version.Commit={{.ShortCommit}} -X github.com/matthewgall/blocks/internal/version.BuildDate={{.Date}}
+    goos:
+      - linux
+      - darwin
+      - windows
+      - freebsd
+    goarch:
+      - amd64
+      - arm64
+      - arm
+      - "386"
+      - ppc64le
+      - riscv64
+      - s390x
+    goarm:
+      - "6"
+      - "7"
+    ignore:
+      # macOS ships 64-bit only, and never big-endian/mainframe targets.
+      - goos: darwin
+        goarch: arm
+      - goos: darwin
+        goarch: "386"
+      - goos: darwin
+        goarch: ppc64le
+      - goos: darwin
+        goarch: riscv64
+      - goos: darwin
+        goarch: s390x
+      # Windows: 32-bit x86/ARM and exotic targets are dropped.
+      - goos: windows
+        goarch: arm
+      - goos: windows
+        goarch: "386"
+      - goos: windows
+        goarch: ppc64le
+      - goos: windows
+        goarch: riscv64
+      - goos: windows
+        goarch: s390x
+      # FreeBSD: no big-endian/mainframe or 32-bit ARM ports in practice.
+      - goos: freebsd
+        goarch: arm
+      - goos: freebsd
+        goarch: ppc64le
+      - goos: freebsd
+        goarch: s390x
+      # modernc.org/libc (sqlite) has no freebsd/riscv64 port.
+      - goos: freebsd
+        goarch: riscv64
+
+archives:
+  - id: blocks
+    ids:
+      - blocks
+    name_template: >-
+      {{- .ProjectName }}_
+      {{- .Version }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else if eq .Arch "arm64" }}aarch64
+      {{- else if eq .Arch "arm" }}armv{{ .Arm }}
+      {{- else }}{{ .Arch }}{{ end -}}
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    files:
+      - README.md
+      - LICENSE
+      - config.example.yaml
+
+checksum:
+  name_template: "blocks_{{ .Version }}_checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - Merge pull request
+      - Merge branch
+
+release:
+  github:
+    owner: matthewgall
+    name: blocks
+  name_template: "Blocks {{ .Tag }}"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+# Multi-arch images built with buildx in a single manifest push
+# (replaces the legacy dockers + docker_manifests sections).
+dockers_v2:
+  - id: blocks
+    images:
+      - ghcr.io/matthewgall/blocks
+    tags:
+      - "{{ .Version }}"
+      - "{{ .Major }}.{{ .Minor }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    dockerfile: Dockerfile.goreleaser
+    platforms:
+      - linux/386
+      - linux/amd64
+      - linux/arm/v6
+      - linux/arm/v7
+      - linux/arm64
+      - linux/ppc64le
+      - linux/riscv64
+      - linux/s390x
+    extra_files:
+      - static
+      - docker/data
+    labels:
+      org.opencontainers.image.created: "{{ .Date }}"
+      org.opencontainers.image.title: blocks
+      org.opencontainers.image.description: "Building block collection manager"
+      org.opencontainers.image.url: "https://github.com/matthewgall/blocks"
+      org.opencontainers.image.source: "https://github.com/matthewgall/blocks"
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.licenses: MIT
+    flags:
+      - "--pull=true"
